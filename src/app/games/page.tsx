@@ -58,7 +58,7 @@ export default function GamesHubPage() {
         let isMounted = true;
         async function loadCards() {
             try {
-                const res = await fetch('/api/systems/cards');
+                const res = await fetch('/api/systems/cards?summary=true');
                 if (res.ok) {
                     const json = await res.json();
                     if (json.success && Array.isArray(json.systems) && isMounted) {

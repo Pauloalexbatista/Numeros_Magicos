@@ -7,12 +7,16 @@ export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
         const game = searchParams.get('game')?.toUpperCase() || undefined;
+        const limitParam = searchParams.get('limit');
+        const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
+        const take = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : undefined;
 
         const draws = await prisma.draw.findMany({
             where: game ? { game } : {},
             orderBy: {
                 date: 'desc'
             },
+            ...(take ? { take } : {}),
             select: {
                 id: true,
                 date: true,

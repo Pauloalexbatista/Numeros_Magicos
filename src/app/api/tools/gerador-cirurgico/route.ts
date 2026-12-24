@@ -1,38 +1,37 @@
-import fs from 'fs';
-import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
-import { 
-  SYSTEM_FAMILIES, 
-  generateSurgicalKeys, 
-  analyzeKeyHarmonics 
+import {
+  SYSTEM_FAMILIES,
+  generateSurgicalKeys,
 } from '@/services/harmonic-generator';
+import { SYSTEM_CATALOG } from '@/services/systems-catalog';
+import {
+  getSystemCardsCacheForGame,
+  resolveGameConfig,
+} from '@/services/system-cards-cache';
+import { getLiveNextPrediction } from '@/services/live-prediction-service';
 
 export const dynamic = 'force-dynamic';
 
-function getSystemTop25(gameKey: string, systemId: string): number[] {
-  const fileName = `${systemId}_${gameKey}.json`;
-  const filePath = path.resolve(process.cwd(), 'data/consolidated', fileName);
-
-  if (!fs.existsSync(filePath)) {
-    return Array.from({ length: 25 }, (_, i) => i + 1);
-  }
+async function getSystemTop25(gameKey: string, systemId: string): Promise<number[]> {
+  const cfg = resolveGameConfig(gameKey);
 
   try {
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    const data = JSON.parse(raw);
-    if (!Array.isArray(data) || data.length === 0) {
-      return Array.from({ length: 25 }, (_, i) => i + 1);
-    }
-
-    const latest = data[data.length - 1];
-    const pred = typeof latest.prediction === 'string' ? JSON.parse(latest.prediction) : latest.prediction;
+    const cache = await getSystemCardsCacheForGame(cfg.slug);
+    const pred = cache.bySlug?.[systemId]?.prediction;
     if (Array.isArray(pred) && pred.length >= 25) {
       return pred.slice(0, 25);
     }
-    return Array.from({ length: 25 }, (_, i) => i + 1);
+
+    const catalogItem = SYSTEM_CATALOG.find((s) => s.slug === systemId);
+    const live = await getLiveNextPrediction(catalogItem?.dbName || systemId, cfg.enum);
+    if (Array.isArray(live) && live.length >= 25) {
+      return live.slice(0, 25);
+    }
   } catch (e) {
-    return Array.from({ length: 25 }, (_, i) => i + 1);
+    console.warn(`[GeradorCirurgico] Falha ao obter Top 25 da cache/BD para ${systemId} (${cfg.enum}):`, e);
   }
+
+  return Array.from({ length: 25 }, (_, i) => i + 1);
 }
 
 export async function GET(request: NextRequest) {
@@ -41,7 +40,7 @@ export async function GET(request: NextRequest) {
     const game = searchParams.get('game') || 'euromillions';
     const system = searchParams.get('system') || 'tiro_certeiro';
 
-    const top25 = getSystemTop25(game, system);
+    const top25 = await getSystemTop25(game, system);
 
     const blocks = [
       { name: 'Bloco 1 (Top 1-5)', numbers: top25.slice(0, 5) },
@@ -70,18 +69,18 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { 
-      game = 'euromillions', 
-      system = 'tiro_certeiro', 
-      signatureType = '1-1-1-1-1', 
-      count = 10, 
+    const {
+      game = 'euromillions',
+      system = 'tiro_certeiro',
+      signatureType = '1-1-1-1-1',
+      count = 10,
       minHarmonicScore = 70,
       customPool = null
     } = body;
 
     const poolToUse = customPool && Array.isArray(customPool) && customPool.length >= 25
       ? customPool
-      : getSystemTop25(game, system);
+      : await getSystemTop25(game, system);
 
     const keys = generateSurgicalKeys(
       poolToUse,

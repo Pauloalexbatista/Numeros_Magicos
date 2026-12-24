@@ -425,7 +425,8 @@ export async function generateAndCacheAllNextPredictions(game: string) {
     }
 
     // 2. Calcular e gravar os Meta-Sistemas lendo ESTRITAMENTE da BD (CachedPrediction dos especialistas)
-    const metaSystems = ['Tiro Certeiro', 'Separação das Águas', 'SuperSistema Neuronal'];
+    // Ordem obrigatória: 'Tiro Certeiro' tem de correr antes de 'Separação das Águas 2.0'
+    const metaSystems = ['Tiro Certeiro', 'Separação das Águas', 'SuperSistema Neuronal', 'Separação das Águas 2.0'];
     for (const metaName of metaSystems) {
         try {
             await getLiveNextPrediction(metaName, game, undefined, true);

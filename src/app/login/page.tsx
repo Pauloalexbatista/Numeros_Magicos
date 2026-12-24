@@ -32,25 +32,12 @@ export default function LoginPage() {
       setLoading(true);
       const slug = { euro: 'euromillions', toto: 'totoloto', dream: 'eurodreams', mega: 'megasena', loto: 'lotofacil' }[game];
       try {
-        const [drawsRes, rankingRes, meanRes, jackpotsRes] = await Promise.all([
-          fetch(`/api/draws?game=${slug}`).then(res => res.json().catch(() => [])),
-          fetch(`/api/ranking?game=${slug}`).then(res => res.json().catch(() => ({}))),
-          fetch(`/api/mean?game=${slug}`).then(res => res.json().catch(() => ({}))),
-          fetch(`/api/jackpots?game=${slug}`).then(res => res.json().catch(() => []))
-        ]);
+        const summaryRes = await fetch(`/api/home-summary?game=${slug}`).then(res => res.json().catch(() => null));
 
-        if (Array.isArray(drawsRes) && drawsRes.length > 0) setLatestDraw(drawsRes[0]);
-        if (Array.isArray(jackpotsRes)) setLatestJackpots(jackpotsRes);
-        
-        if (rankingRes?.ranking?.length) {
-          const valid = rankingRes.ranking.filter((r: any) =>
-            !r.systemName.includes('Random Forest') && !r.systemName.includes('ML Classifier')
-          );
-          setTopSystem(valid.length ? valid[0] : null);
-        } else {
-          setTopSystem(null);
-        }
-        if (typeof meanRes?.drawsUsed === 'number') setDrawsUsed(meanRes.drawsUsed);
+        setLatestDraw(summaryRes?.latestDraw ?? null);
+        setLatestJackpots(Array.isArray(summaryRes?.latestJackpots) ? summaryRes.latestJackpots : []);
+        setTopSystem(summaryRes?.topSystem ?? null);
+        setDrawsUsed(typeof summaryRes?.drawsUsed === 'number' ? summaryRes.drawsUsed : 0);
       } catch (err) {
         console.error('Error fetching data:', err);
       } finally {

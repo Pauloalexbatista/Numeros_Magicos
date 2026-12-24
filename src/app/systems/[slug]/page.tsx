@@ -67,7 +67,7 @@ export default function SystemDetailPage() {
         async function fetchSystem() {
             setLoading(true);
             try {
-                const res = await fetch('/api/systems/cards');
+                const res = await fetch(`/api/systems/cards?slug=${encodeURIComponent(slug)}`);
                 if (res.ok) {
                     const json = await res.json();
                     if (json.success && Array.isArray(json.systems)) {

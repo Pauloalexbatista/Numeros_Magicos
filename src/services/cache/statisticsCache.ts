@@ -91,6 +91,11 @@ export async function updateAllStatisticsCache() {
             await invalidateRankingCache();
         } catch (e) {}
 
+        try {
+            const { invalidateSystemCardsMemoryCache } = await import('@/services/system-cards-cache');
+            invalidateSystemCardsMemoryCache();
+        } catch (e) {}
+
         const end = performance.now();
         console.log(`✅ Statistics Cache Updated in ${(end - start).toFixed(0)}ms`);
         return true;

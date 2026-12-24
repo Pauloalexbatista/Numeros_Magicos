@@ -4,8 +4,10 @@ import { totolotoRankedSystems, totolotoStarSystems } from './totoloto-systems';
 import { euroDreamsRankedSystems, euroDreamsStarSystems } from './ranking';
 import { TiroCerteiro, TIRO_CERTEIRO_SPECIALISTS } from './tiro-certeiro';
 import { SeparacaoAguas, SEPARACAO_AGUAS_SPECIALISTS } from './separacao-aguas';
+import { SeparacaoAguasV2, SEPARACAO_AGUAS_V2_CONFIG } from './separacao-aguas-v2';
 import { SuperSistemaNeuronal, SUPER_SISTEMA_SPECIALISTS } from './supersistema-neuronal';
-import { readFromCachedPrediction, generateAndCacheAllNextPredictions } from './live-prediction-service';
+import { readFromCachedPrediction, generateAndCacheAllNextPredictions, isSystemMatch } from './live-prediction-service';
+import { rebuildGameDisplayCaches } from './system-cards-cache';
 
 const calculateNumberHits = (prediction: number[], actual: number[]) => {
     const hits: Record<string, number> = {};
@@ -118,8 +120,10 @@ export async function evaluateDraw(drawId: number) {
     await evaluateMetaSystems(draw.id, draw.game, actual);
 
     // Se acabámos de avaliar o sorteio mais recente, gerar 1 única vez e gravar as previsões para o PRÓXIMO sorteio
+    // e reconstruir as caches de exibição (cartões dos sistemas + resumo da página inicial)
     if (isLatestDraw) {
         await generateAndCacheAllNextPredictions(draw.game);
+        await rebuildGameDisplayCaches(draw.game);
     }
 }
 
@@ -147,7 +151,7 @@ export async function evaluateMetaSystems(drawId: number, game: string, actual: 
             if (predMap.has(name)) return predMap.get(name);
             const targetNorm = norm(name);
             for (const [k, v] of Array.from(predMap.entries())) {
-                if (norm(k) === targetNorm) return v;
+                if (norm(k) === targetNorm || isSystemMatch(k, name)) return v;
             }
             return undefined;
         };
@@ -178,6 +182,12 @@ export async function evaluateMetaSystems(drawId: number, game: string, actual: 
 
                 // REGRA DE IMUTABILIDADE: Se já existe e não foi pedido forceRebuild, não sobrescrever!
                 if (existing && existing.prediction && !forceRebuildFromDbSpecialists) {
+                    try {
+                        const existingArr = typeof existing.prediction === 'string' ? JSON.parse(existing.prediction) : existing.prediction;
+                        if (Array.isArray(existingArr)) {
+                            predMap.set(meta.name, existingArr);
+                        }
+                    } catch (e) {}
                     continue;
                 }
 
@@ -188,6 +198,7 @@ export async function evaluateMetaSystems(drawId: number, game: string, actual: 
                 }
                 const validSpecs = specs as number[][];
                 const prediction = meta.combine(validSpecs);
+                predMap.set(meta.name, prediction);
                 const hits = calculateNumberHits(prediction, actual);
 
                 const data = {
@@ -229,6 +240,73 @@ export async function evaluateMetaSystems(drawId: number, game: string, actual: 
             } catch (err) {
                 console.error(`[MetaSystems] Error evaluating ${meta.name} for draw ${drawId}:`, err);
             }
+        }
+
+        // Separação das Águas 2.0 (depende de Tiro Certeiro já resolvido acima + 4 especialistas base)
+        try {
+            const v2Name = 'Separação das Águas 2.0';
+            const existingV2 = await prisma.systemPrediction.findFirst({
+                where: { systemName: v2Name, drawId, domain: 'NUMBERS' }
+            });
+
+            if (!(existingV2 && existingV2.prediction && !forceRebuildFromDbSpecialists)) {
+                const specPreds: { name: string; prediction: number[] }[] = [];
+                let missingSpecialist = false;
+
+                for (const spec of SEPARACAO_AGUAS_V2_CONFIG) {
+                    const pred = findPred(spec.dbName);
+                    if (!pred || pred.length < maxNum) {
+                        missingSpecialist = true;
+                        break;
+                    }
+                    specPreds.push({ name: spec.dbName, prediction: pred });
+                }
+
+                if (missingSpecialist) {
+                    console.warn(`[MetaSystems] Skipping ${v2Name} for draw ${drawId}: missing specialists in DB`);
+                } else {
+                    const prediction = new SeparacaoAguasV2().combineSpecialists(specPreds, maxNum);
+                    const hits = calculateNumberHits(prediction, actual);
+                    const data = {
+                        prediction: JSON.stringify(prediction),
+                        cutoff: prediction.length,
+                        ...hits
+                    };
+
+                    await prisma.rankedSystem.upsert({
+                        where: { name_game: { name: v2Name, game } },
+                        update: {},
+                        create: {
+                            name: v2Name,
+                            game,
+                            systemType: 'ENSEMBLE',
+                            domain: 'NUMBERS',
+                            isActive: true,
+                            description: 'Ensemble de 5 Especialistas com Inversão Cirúrgica de Polaridade para Máxima Assimetria'
+                        }
+                    });
+
+                    if (existingV2) {
+                        await prisma.systemPrediction.update({
+                            where: { id: existingV2.id },
+                            data
+                        });
+                    } else {
+                        await prisma.systemPrediction.create({
+                            data: {
+                                systemName: v2Name,
+                                drawId,
+                                game,
+                                domain: 'NUMBERS',
+                                ...data
+                            }
+                        });
+                    }
+                    console.log(`[MetaSystems] Evaluated ${v2Name} for draw ${drawId} (${game})`);
+                }
+            }
+        } catch (v2Err) {
+            console.error(`[MetaSystems] Error evaluating Separação das Águas 2.0 for draw ${drawId}:`, v2Err);
         }
     } catch (outerErr) {
         console.error(`[MetaSystems] Failed to evaluate meta systems for draw ${drawId}:`, outerErr);

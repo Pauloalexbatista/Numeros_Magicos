@@ -177,8 +177,9 @@ export class FacebookService {
             });
 
             // Filtrar jackpots de ESTRELAS/SONHOS
-            // Totoloto/EuroDreams: star_hits_2 (avaliado no Top 2); EuroMillions: star_hits_4 (avaliado no Top 4)
-            const starJackpots = (gameKey === 'MEGASENA' || gameKey === 'LOTOFACIL') ? [] : systemPredictions.filter(p => {
+            // Desativado por defeito (apenas ativo se FACEBOOK_PUBLISH_STAR_JACKPOTS === 'true')
+            const publishStarJackpots = process.env.FACEBOOK_PUBLISH_STAR_JACKPOTS === 'true';
+            const starJackpots = (!publishStarJackpots || gameKey === 'MEGASENA' || gameKey === 'LOTOFACIL') ? [] : systemPredictions.filter(p => {
                 if (p.domain !== "STARS") return false;
                 if (gameKey === 'EUROMILLIONS') return p.star_hits_4 === starThreshold;
                 return p.star_hits_2 === starThreshold;
@@ -187,11 +188,15 @@ export class FacebookService {
             const totalJackpots = numberJackpots.length + starJackpots.length;
 
             if (totalJackpots === 0) {
-                console.log(`[FacebookService] Nenhum jackpot para sorteio ${drawId} (${gameName}).`);
+                console.log(`[FacebookService] Nenhum jackpot de números${publishStarJackpots ? '/estrelas' : ''} para sorteio ${drawId} (${gameName}).`);
                 return 0;
             }
 
-            console.log(`[FacebookService] ${numberJackpots.length} jackpot(s) de números + ${starJackpots.length} jackpot(s) de estrelas/sonhos!`);
+            console.log(
+                publishStarJackpots
+                    ? `[FacebookService] ${numberJackpots.length} jackpot(s) de números + ${starJackpots.length} jackpot(s) de estrelas/sonhos!`
+                    : `[FacebookService] ${numberJackpots.length} jackpot(s) de números (cartões de estrelas/sonhos desativados).`
+            );
 
             const dateOptions: Intl.DateTimeFormatOptions = {
                 weekday: 'long',

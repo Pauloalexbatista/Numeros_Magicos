@@ -102,7 +102,7 @@ export default function WheelingPage() {
         async function fetchLastDraw() {
             try {
                 const gameKey = gameName.toLowerCase() === 'lotofacil' ? 'LOTOFACIL' : gameName.toLowerCase() === 'megasena' ? 'MEGASENA' : gameName.toLowerCase() === 'eurodreams' ? 'EURODREAMS' : gameName.toLowerCase() === 'totoloto' ? 'TOTOLOTO' : 'EUROMILLIONS';
-                const res = await fetch(`/api/draws?game=${gameKey}`);
+                const res = await fetch(`/api/draws?game=${gameKey}&limit=1`);
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.length > 0 && isMounted) {

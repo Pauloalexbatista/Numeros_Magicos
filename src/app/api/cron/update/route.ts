@@ -106,6 +106,8 @@ export async function GET(request: Request) {
                     console.log(`✅ [Cron] Novo sorteio detectado! ${schedule.game} actualizado.`);
                     try {
                         await invalidateRankingCache(schedule.game);
+                        revalidatePath('/');
+                        revalidatePath('/games');
                         revalidatePath('/ranking');
                         revalidatePath(`/ranking/${schedule.game.toLowerCase()}`);
                     } catch (cacheErr) {
