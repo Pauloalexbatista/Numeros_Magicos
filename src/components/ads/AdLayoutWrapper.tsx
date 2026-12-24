@@ -74,11 +74,11 @@ export default function AdLayoutWrapper({ children, adConfig }: AdLayoutWrapperP
             <main className="w-full max-w-[1400px] min-w-0 relative z-10 flex-1 flex flex-col">
                 {/* Banner Horizontal Topo (Telemóvel, tablet e portáteis < 1760px) */}
                 {showTop && (
-                    <div className="w-full px-4 pt-4 flex justify-center">
+                    <div className="w-full px-0 sm:px-4 pt-3 flex justify-center">
                         <AdBanner
                             clientId={clientId}
                             slot={slots.top}
-                            format="horizontal"
+                            format="horizontal-compact"
                             label="Publicidade"
                         />
                     </div>
@@ -88,7 +88,7 @@ export default function AdLayoutWrapper({ children, adConfig }: AdLayoutWrapperP
 
                 {/* Banner Horizontal Rodapé (Discreto antes do rodapé legal) */}
                 {showBottom && (
-                    <div className="w-full px-4 pt-4 pb-6 flex justify-center">
+                    <div className="w-full px-0 sm:px-4 pt-4 pb-6 flex justify-center">
                         <AdBanner
                             clientId={clientId}
                             slot={slots.bottom}

@@ -3,7 +3,13 @@
 import { useEffect, useRef } from 'react';
 import { isValidAdSlot } from '@/config/ads';
 
-export type AdBannerFormat = 'skyscraper' | 'vertical' | 'horizontal' | 'rectangle' | 'auto';
+export type AdBannerFormat =
+    | 'skyscraper'
+    | 'vertical'
+    | 'horizontal-compact'
+    | 'horizontal'
+    | 'rectangle'
+    | 'auto';
 
 interface AdBannerProps {
     clientId?: string;
@@ -63,8 +69,10 @@ export default function AdBanner({
             ? 'w-[160px] h-[600px]'
             : format === 'vertical'
             ? 'w-[300px] h-[600px]'
+            : format === 'horizontal-compact'
+            ? 'w-[320px] h-[50px] sm:w-[468px] sm:h-[60px] md:w-[728px] md:h-[90px]'
             : format === 'horizontal'
-            ? 'w-full max-w-[728px] h-[90px]'
+            ? 'w-[320px] h-[100px] sm:w-[468px] sm:h-[60px] md:w-[728px] md:h-[90px]'
             : 'w-full max-w-[336px] h-[280px]';
 
     const placeholderLabel =
@@ -72,8 +80,10 @@ export default function AdBanner({
             ? '160×600'
             : format === 'vertical'
             ? '300×600'
+            : format === 'horizontal-compact'
+            ? '320×50 / 728×90'
             : format === 'horizontal'
-            ? 'Banner Horizontal'
+            ? '320×100 / 728×90'
             : '300×250';
 
     if (!resolvedClientId || !hasNumericSlot) {
@@ -91,23 +101,34 @@ export default function AdBanner({
         );
     }
 
+    const isHorizontalExact = format === 'horizontal-compact' || format === 'horizontal';
+    const isFixedRail = format === 'skyscraper' || format === 'vertical';
+    const isAutoResponsive = !isFixedRail && !isHorizontalExact;
+
     const containerClasses =
         format === 'skyscraper'
             ? 'w-[160px] flex flex-col items-center'
             : format === 'vertical'
             ? 'w-[300px] flex flex-col items-center'
-            : format === 'horizontal'
-            ? 'w-full max-w-[728px] flex flex-col items-center'
+            : isHorizontalExact
+            ? 'flex flex-col items-center'
             : 'w-full max-w-[336px] flex flex-col items-center';
+
+    const insClassName =
+        format === 'horizontal-compact'
+            ? 'adsbygoogle w-[320px] h-[50px] sm:w-[468px] sm:h-[60px] md:w-[728px] md:h-[90px]'
+            : format === 'horizontal'
+            ? 'adsbygoogle w-[320px] h-[100px] sm:w-[468px] sm:h-[60px] md:w-[728px] md:h-[90px]'
+            : 'adsbygoogle';
 
     const insStyle: React.CSSProperties =
         format === 'skyscraper'
             ? { display: 'inline-block', width: '160px', height: '600px' }
             : format === 'vertical'
             ? { display: 'inline-block', width: '300px', height: '600px' }
+            : isHorizontalExact
+            ? { display: 'inline-block' }
             : { display: 'block', width: '100%' };
-
-    const isFixedRail = format === 'skyscraper' || format === 'vertical';
 
     return (
         <div className={`${containerClasses} ${className}`}>
@@ -117,13 +138,13 @@ export default function AdBanner({
             <ins
                 key={`${format}-${cleanSlot}`}
                 ref={insRef}
-                className="adsbygoogle"
+                className={insClassName}
                 style={insStyle}
                 data-ad-client={resolvedClientId}
                 data-ad-slot={cleanSlot}
-                {...(!isFixedRail
+                {...(isAutoResponsive
                     ? {
-                          'data-ad-format': format === 'horizontal' ? 'horizontal' : 'auto',
+                          'data-ad-format': 'auto',
                           'data-full-width-responsive': 'true',
                       }
                     : {})}
