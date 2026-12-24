@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import AdLayoutWrapper from "@/components/ads/AdLayoutWrapper";
+import { getAdConfig } from "@/config/ads";
 import Script from "next/script";
 
 export const metadata: Metadata = {
@@ -58,14 +59,14 @@ export default async function RootLayout({
   const session = await auth();
   const locale = await getLocale();
   const messages = await getMessages();
-  const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-9370511080311319';
+  const adConfig = getAdConfig();
 
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
       <head>
         <script
           async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adConfig.clientId}`}
           crossOrigin="anonymous"
         />
       </head>
@@ -89,7 +90,7 @@ export default async function RootLayout({
         </Script>
         <NextIntlClientProvider messages={messages}>
           <MainNavigation session={session} />
-          <AdLayoutWrapper>
+          <AdLayoutWrapper adConfig={adConfig}>
             {children}
           </AdLayoutWrapper>
           <LegalFooter />

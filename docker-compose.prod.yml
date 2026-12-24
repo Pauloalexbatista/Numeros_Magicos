@@ -36,6 +36,11 @@ services:
       - AUTH_SECRET=${AUTH_SECRET}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - CRON_SECRET=${CRON_SECRET}
+      - ADSENSE_CLIENT_ID=${ADSENSE_CLIENT_ID:-ca-pub-9370511080311319}
+      - ADSENSE_SLOT_LEFT=${ADSENSE_SLOT_LEFT:-}
+      - ADSENSE_SLOT_RIGHT=${ADSENSE_SLOT_RIGHT:-}
+      - ADSENSE_SLOT_TOP=${ADSENSE_SLOT_TOP:-}
+      - ADSENSE_SLOT_BOTTOM=${ADSENSE_SLOT_BOTTOM:-}
     # REMOVED: ./prisma:/app/prisma (Prevents SQLite schema from overwriting build-time Postgres schema)
     ports:
       - "3000:3000"
