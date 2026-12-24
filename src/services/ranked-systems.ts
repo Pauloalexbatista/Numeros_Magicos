@@ -131,33 +131,6 @@ function ensureN(numbers: number[], draws: Draw[], returnFullPool: boolean = fal
 }
 
 /**
- * Late Numbers System
- */
-export async function generateLateNumbers(draws: Draw[], returnFullPool: boolean = false): Promise<number[]> {
-    const lastAppearance: Record<number, number> = {};
-    const maxNum = getMaxNumber(draws);
-
-    for (let i = 1; i <= maxNum; i++) {
-        lastAppearance[i] = draws.length;
-    }
-
-    draws.forEach((draw, index) => {
-        const numbers = parseNumbers(draw);
-        numbers.forEach(num => {
-            if (lastAppearance[num] === draws.length) {
-                lastAppearance[num] = index;
-            }
-        });
-    });
-
-    const candidates = Object.entries(lastAppearance)
-        .sort(([, a], [, b]) => b - a)
-        .map(([num]) => parseInt(num));
-
-    return ensureN(candidates, draws, returnFullPool);
-}
-
-/**
  * Hot Numbers System
  */
 export async function generateHotNumbers(draws: Draw[], returnFullPool: boolean = false): Promise<number[]> {

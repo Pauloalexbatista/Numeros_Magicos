@@ -84,11 +84,8 @@ export default function SystemExplanation({ systemName, game }: Props) {
         
         // 2. Mais Quentes / Recent (Janela recente / Últimos)
         if (norm.includes('quente') || norm.includes('recent') || norm.includes('ultim')) return 'recent_numbers';
-        
-        // 3. Mais Atrasados / Late Numbers
-        if (norm.includes('atrasad') || norm.includes('late')) return 'late_numbers';
 
-        // 4. Markov
+        // 3. Markov
         if (norm.includes('markov')) return 'markov_chain';
 
         // 5. Clustering / Agrupamento de Padrões
@@ -222,92 +219,6 @@ export default function SystemExplanation({ systemName, game }: Props) {
                                 );
                             })}
                             <td className="p-3 text-center border-l border-zinc-800/40 text-zinc-750">-</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        );
-    };
-
-    const renderLateTable = () => {
-        const sampleNumbers = [4, 9, 15, 27];
-        const sampleDraws = [
-            { name: 'Sorteio A', drawn: [4, 27] },
-            { name: 'Sorteio B', drawn: [15] },
-            { name: 'Sorteio C', drawn: [] },
-            { name: 'Sorteio D', drawn: [4] }
-        ];
-
-        const delayMatrix = {
-            4:  [0, 1, 2, 0],
-            9:  [3, 4, 5, 6],
-            15: [1, 0, 1, 2],
-            27: [0, 1, 2, 3]
-        };
-
-        return (
-            <div className="overflow-x-auto rounded-xl border border-zinc-800/80 bg-zinc-950/40 shadow-inner">
-                <table className="w-full border-collapse text-left text-xs min-w-[420px]">
-                    <thead>
-                        <tr className="bg-zinc-900/60 border-b border-zinc-800">
-                            <th className="p-3 font-semibold text-zinc-400">{t('table_draw_title')}</th>
-                            {sampleNumbers.map(n => (
-                                <th key={n} className="p-3 font-bold text-center border-l border-zinc-800/60 text-zinc-200">Nº {n}</th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-800/40">
-                        {sampleDraws.map((draw, drawIdx) => (
-                            <tr key={drawIdx} className="hover:bg-zinc-900/35 transition-colors">
-                                <td className="p-3 font-medium text-zinc-300 flex items-center gap-1.5">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-650" />
-                                    {draw.name}
-                                </td>
-                                {sampleNumbers.map(n => {
-                                    const delayVal = delayMatrix[n][drawIdx];
-                                    const isDrawn = delayVal === 0;
-                                    return (
-                                        <td key={n} className="p-3 text-center border-l border-zinc-800/40 font-semibold">
-                                            {isDrawn ? (
-                                                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-450 text-[10px] border border-emerald-500/25">
-                                                    Saiu (0)
-                                                </span>
-                                            ) : (
-                                                <span className="text-zinc-400 font-mono">Atraso: {delayVal}</span>
-                                            )}
-                                        </td>
-                                    );
-                                })}
-                            </tr>
-                        ))}
-                        <tr className="bg-zinc-900/50 font-bold border-t-2 border-zinc-800">
-                            <td className="p-3 text-zinc-200 font-semibold flex items-center gap-1.5">
-                                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: gameConfig.ui.accent }} />
-                                {t('table_total_title')}
-                            </td>
-                            {sampleNumbers.map(n => {
-                                const finalDelay = delayMatrix[n][3];
-                                const isHighlyLate = finalDelay >= 3;
-                                return (
-                                    <td key={n} className="p-3 text-center border-l border-zinc-800/40 text-sm">
-                                        <span 
-                                            className={`inline-flex items-center justify-center px-3 py-1 rounded-md font-mono font-bold transition-all shadow-sm ${
-                                                isHighlyLate 
-                                                    ? 'bg-[var(--accent)]/15 border border-[var(--accent)]/45 text-[var(--accent)]' 
-                                                    : 'bg-zinc-850 text-zinc-400 border border-zinc-805'
-                                            }`} 
-                                            style={isHighlyLate ? { 
-                                                color: gameConfig.ui.accent, 
-                                                borderColor: gameConfig.ui.accent + '50', 
-                                                backgroundColor: gameConfig.ui.accent + '18',
-                                                boxShadow: '0 0 10px ' + gameConfig.ui.accent + '30'
-                                            } : {}}
-                                        >
-                                            {finalDelay} Sorteios
-                                        </span>
-                                    </td>
-                                );
-                            })}
                         </tr>
                     </tbody>
                 </table>
@@ -1210,8 +1121,6 @@ export default function SystemExplanation({ systemName, game }: Props) {
             case 'recent_numbers':
             case 'hot_numbers':
                 return renderFrequencyTable();
-            case 'late_numbers':
-                return renderLateTable();
             case 'markov_chain':
                 return renderMarkovVisual();
             case 'clustering':

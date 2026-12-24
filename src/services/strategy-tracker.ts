@@ -138,19 +138,6 @@ export const SYSTEM_PROFILES: Record<string, {
       pMax: 'Inércia: 75.9% bate >=4 em W3.'
     }
   },
-  mais_atrasados: {
-    name: 'Mais Atrasados',
-    dbAliases: ['Mais Atrasados', 'Late Numbers'],
-    euromillions: {
-      actionPostMax: 'DIRECT',
-      historicalN: 49,
-      directRate: 57.1,
-      mirrorRate: 28.6,
-      baseline: 43.7,
-      lift: 13.4,
-      pMax: 'Inércia comprovada na BD (N=49): 57.1% repete >=4 no Bloco Direto em W3 (vs 28.6% no Anti-Sistema; +13.4% sobre o acaso).'
-    }
-  },
   tiro_certeiro: {
     name: 'Tiro Certeiro',
     dbAliases: ['Tiro Certeiro'],

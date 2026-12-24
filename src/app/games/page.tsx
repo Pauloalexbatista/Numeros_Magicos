@@ -80,17 +80,25 @@ export default function GamesHubPage() {
     }, [globalGame]);
 
     const filteredSystems = useMemo(() => {
-        return systems.filter(s => {
-            const matchesFamily = selectedFamily === 'ALL' || 
-                s.family === selectedFamily || 
-                (selectedFamily === 'MOMENTUM' && ((s.family as any) === 'MOMENTUM' || (s.family as any) === 'INERTIA'));
-            const matchesSearch = searchQuery.trim() === '' || 
-                s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                s.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                s.howItCalculates.toLowerCase().includes(searchQuery.toLowerCase());
-            return matchesFamily && matchesSearch;
-        });
-    }, [systems, selectedFamily, searchQuery]);
+        return systems
+            .filter(s => {
+                const matchesFamily = selectedFamily === 'ALL' || 
+                    s.family === selectedFamily || 
+                    (selectedFamily === 'MOMENTUM' && ((s.family as any) === 'MOMENTUM' || (s.family as any) === 'INERTIA'));
+                const matchesSearch = searchQuery.trim() === '' || 
+                    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    s.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    s.howItCalculates.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchesFamily && matchesSearch;
+            })
+            .sort((a, b) => {
+                const sa = a.stats?.[globalGame] || { avgAccuracy: 0, totalDraws: 0, highHits: 0 };
+                const sb = b.stats?.[globalGame] || { avgAccuracy: 0, totalDraws: 0, highHits: 0 };
+                if (sb.avgAccuracy !== sa.avgAccuracy) return sb.avgAccuracy - sa.avgAccuracy;
+                if (sb.highHits !== sa.highHits) return sb.highHits - sa.highHits;
+                return a.name.localeCompare(b.name, 'pt');
+            });
+    }, [systems, selectedFamily, searchQuery, globalGame]);
 
     return (
         <div className="min-h-screen bg-background text-foreground pb-20 relative overflow-hidden">
